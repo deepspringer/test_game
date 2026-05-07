@@ -79,7 +79,8 @@
     const COLS = canvas.width / TILE;
     const ROWS = canvas.height / TILE;
 
-    let snake, dir, nextDir, food, score, best, loop, alive;
+    const FOOD_MOVE_EVERY = 5;
+    let snake, dir, nextDir, food, foodDir, foodTick, score, best, loop, alive;
 
     function init() {
       snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
@@ -87,6 +88,7 @@
       nextDir = { x: 1, y: 0 };
       score = 0;
       alive = true;
+      foodTick = 0;
       scoreEl.textContent = 0;
       spawnFood();
       draw();
@@ -108,9 +110,31 @@
         };
       } while (snake.some(s => s.x === pos.x && s.y === pos.y));
       food = pos;
+      const dirs = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+      foodDir = dirs[Math.floor(Math.random() * dirs.length)];
+    }
+
+    function moveFood() {
+      const dirs = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+      const next = { x: food.x + foodDir.x, y: food.y + foodDir.y };
+      const blocked = next.x < 0 || next.x >= COLS || next.y < 0 || next.y >= ROWS
+                   || snake.some(s => s.x === next.x && s.y === next.y);
+      if (blocked) {
+        const valid = dirs.filter(d => {
+          const t = { x: food.x + d.x, y: food.y + d.y };
+          return t.x >= 0 && t.x < COLS && t.y >= 0 && t.y < ROWS
+              && !snake.some(s => s.x === t.x && s.y === t.y);
+        });
+        if (valid.length) foodDir = valid[Math.floor(Math.random() * valid.length)];
+      } else {
+        food = next;
+      }
     }
 
     function tick() {
+      foodTick++;
+      if (foodTick % FOOD_MOVE_EVERY === 0) moveFood();
+
       dir = nextDir;
       const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
 
